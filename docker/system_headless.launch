@@ -1,0 +1,78 @@
+<!-- Headless copy of src/vehicle_simulator/launch/system_<world>.launch:
+     no ps3 joystick, no RViz, gzserver only, camera model replaced by a sensorless placeholder (camera sensor needs a GL context),
+     no realTimePlot.py (matplotlib window). Everything else as upstream. -->
+<launch>
+  <arg name="world_name" default="garage"/>
+  <arg name="vehicleHeight" default="0.75"/>
+  <arg name="cameraOffsetZ" default="0"/>
+  <arg name="vehicleX" default="0"/>
+  <arg name="vehicleY" default="0"/>
+  <arg name="terrainZ" default="0"/>
+  <arg name="vehicleYaw" default="0"/>
+  <arg name="checkTerrainConn" default="true"/>
+
+  <include file="$(find local_planner)/launch/local_planner.launch" >
+    <arg name="cameraOffsetZ" value="$(arg cameraOffsetZ)"/>
+    <arg name="goalX" value="$(arg vehicleX)"/>
+    <arg name="goalY" value="$(arg vehicleY)"/>
+  </include>
+
+  <include file="$(find terrain_analysis)/launch/terrain_analysis.launch" />
+
+  <include file="$(find terrain_analysis_ext)/launch/terrain_analysis_ext.launch" >
+    <arg name="checkTerrainConn" value="$(arg checkTerrainConn)"/>
+  </include>
+
+  <!-- vehicle_simulator.launch without the camera model -->
+  <include file="$(find gazebo_ros)/launch/empty_world.launch" >
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui" value="false"/>
+    <arg name="headless" value="true"/>
+    <arg name="world_name" value="$(find vehicle_simulator)/world/$(arg world_name).world"/>
+  </include>
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_camera" args="-sdf -file /ws/docker/camera_dummy.sdf -model camera"/>
+  <param name="lidar_description" command="$(find xacro)/xacro --inorder '$(find vehicle_simulator)/urdf/lidar.urdf.xacro'" />
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_lidar" args="-urdf -param /lidar_description -model lidar"/>
+  <param name="robot_description" command="$(find xacro)/xacro --inorder '$(find vehicle_simulator)/urdf/robot.urdf.xacro'" />
+  <node pkg="gazebo_ros" type="spawn_model" name="spawn_robot" args="-urdf -param /robot_description -model robot"/>
+  <node pkg="vehicle_simulator" type="vehicleSimulator" name="vehicleSimulator" output="log" required="true">
+    <param name="use_gazebo_time" type="bool" value="false" />
+    <param name="sensorOffsetX" value="0" />
+    <param name="sensorOffsetY" value="0" />
+    <param name="vehicleHeight" value="$(arg vehicleHeight)" />
+    <param name="cameraOffsetZ" value="$(arg cameraOffsetZ)" />
+    <param name="vehicleX" value="$(arg vehicleX)" />
+    <param name="vehicleY" value="$(arg vehicleY)" />
+    <param name="vehicleZ" value="0" />
+    <param name="terrainZ" value="$(arg terrainZ)" />
+    <param name="vehicleYaw" value="$(arg vehicleYaw)" />
+    <param name="terrainVoxelSize" value="0.05" />
+    <param name="groundHeightThre" value="0.1" />
+    <param name="adjustZ" value="true" />
+    <param name="terrainRadiusZ" value="1.0" />
+    <param name="minTerrainPointNumZ" value="5" />
+    <param name="smoothRateZ" value="0.5" />
+    <param name="adjustIncl" value="true" />
+    <param name="terrainRadiusIncl" value="2.0" />
+    <param name="minTerrainPointNumIncl" value="200" />
+    <param name="smoothRateIncl" value="0.5" />
+    <param name="InclFittingThre" value="0.2" />
+    <param name="maxIncl" value="30.0" />
+  </node>
+
+  <include file="$(find sensor_scan_generation)/launch/sensor_scan_generation.launch" />
+
+  <node pkg="visualization_tools" type="visualizationTools" name="visualizationTools" output="log">
+    <param name="metricFile" type="string" value="/tmp/demo/metrics" />
+    <param name="trajFile" type="string" value="/tmp/demo/trajectory" />
+    <param name="mapFile" type="string" value="$(find vehicle_simulator)/mesh/$(arg world_name)/preview/pointcloud.ply" />
+    <param name="overallMapVoxelSize" type="double" value="0.5" />
+    <param name="exploredAreaVoxelSize" type="double" value="0.3" />
+    <param name="exploredVolumeVoxelSize" type="double" value="0.5" />
+    <param name="transInterval" type="double" value="0.2" />
+    <param name="yawInterval" type="double" value="10.0" />
+    <param name="overallMapDisplayInterval" type="int" value="2" />
+    <param name="exploredAreaDisplayInterval" type="int" value="1" />
+  </node>
+</launch>

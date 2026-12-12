@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!-- Placeholder for the upstream camera model (its camera sensor needs a GL context, unavailable headless).
+     vehicleSimulator moves a model named "camera" every step and logs an error if it does not exist. -->
+<sdf version="1.6">
+  <model name="camera">
+    <link name="camera_link">
+      <gravity>false</gravity>
+      <inertial><mass>0.01</mass><inertia><ixx>1e-5</ixx><iyy>1e-5</iyy><izz>1e-5</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+    </link>
+  </model>
+</sdf>
